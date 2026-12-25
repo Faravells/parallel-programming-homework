@@ -1,0 +1,5 @@
+- git clone https://github.com/Faravells/parallel-programming-homework
+- cd parallel-programming-homework
+- cmake -S . -B build
+- cmake --build build
+- ./build/all_labs
