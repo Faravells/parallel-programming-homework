@@ -55,6 +55,23 @@ std::pair<size_t, size_t> get_array_range(size_t n, unsigned T, unsigned t) {
     return std::pair{b, b + s};
 }
 
+double average(const double* V, std::size_t n) { // последовательная
+    double sum = 0.0;
+    for (size_t i = 0; i < n; i++) {
+        sum += V[i];
+    }
+    return sum / n;
+}
+
+double average_omp(const double* V, std::size_t n) { // авторедукция
+    double sum = 0.0;
+    #pragma omp parallel for reduction(+ : sum)
+    for (size_t i = 0; i < n; i++) {
+        sum += V[i];
+    }
+    return sum / n;
+}
+
 double average_rr_omp(const double* V, size_t n) {
     double a = 0;
     double *partial_sum = (double*) malloc(omp_get_num_procs() * CACHE_LINE);
@@ -107,7 +124,7 @@ double average_loc_omp(const double* V, std::size_t n) { // улучшенная
         unsigned t = omp_get_thread_num();
         auto [a, b] = get_array_range(n, T, t);
         double acc = 0;
-        for (size_t i = a; i < b; ++i) // ДОБАВИТЬ ПАРАЛЛЕЛЬНУЮ РЕДУКЦИЮ
+        for (size_t i = a; i < b; ++i)
             acc += V[i];
         total += acc;
     }
@@ -145,14 +162,18 @@ int main(int argc, char** argv) {
     size_t N = 1u << 28;
     auto buf = std::make_unique<double []>(N);
     for (size_t i = 0; i < N; ++i) buf[i] = i;
-    std::ofstream os1("rr_omp.csv");
-    to_csv(os1, get_scalability_of(average_rr_omp, buf.get(), N));
-    std::ofstream os2("rr_cpp.csv");
-    to_csv(os2, get_scalability_of(average_rr_cpp, buf.get(), N));
-    std::ofstream os3("loc_omp.csv");
-    to_csv(os3, get_scalability_of(average_loc_omp, buf.get(), N));
-    std::ofstream os4("loc_cpp.csv");
-    to_csv(os4, get_scalability_of(average_loc_cpp, buf.get(), N));
+    std::ofstream os1("average.csv");
+    to_csv(os1, get_scalability_of(average, buf.get(), N));
+    std::ofstream os2("omp.csv");
+    to_csv(os2, get_scalability_of(average_omp, buf.get(), N));
+    std::ofstream os3("rr_omp.csv");
+    to_csv(os3, get_scalability_of(average_rr_omp, buf.get(), N));
+    std::ofstream os4("rr_cpp.csv");
+    to_csv(os4, get_scalability_of(average_rr_cpp, buf.get(), N));
+    std::ofstream os5("loc_omp.csv");
+    to_csv(os5, get_scalability_of(average_loc_omp, buf.get(), N));
+    std::ofstream os6("loc_cpp.csv");
+    to_csv(os6, get_scalability_of(average_loc_cpp, buf.get(), N));
     
     return 0;
 }
